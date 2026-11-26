@@ -49,7 +49,7 @@
     - Administrer et optimiser l'infrastructure informatique sur Azure
     - Optimiser les pipelines CI/CD pour les équipes de développement (Azure DevOps)
     - Optimiser la performance et le coût de la base de données MongoDb (sharding, index et requêtes) sur Atlas MongoDB
-- Architecte en technologies de l'information chez Intelios de mars 2020 à octobre 2024
+- Directeur Technique informatique chez Intelios de mars 2020 à octobre 2024
     - Diriger l'établissement des conventions de codage
         - Établir les normes de développement logiciel selon les outils et configurations CI/CD (Jenkins)
         - Former les nouveaux venus aux normes établies
@@ -63,7 +63,7 @@
         - Concevoir et architecturer les API pour l'intégration avec les applications existantes
         - Configurer et administrer le tableau de bord de performance du centre d'appels (PHP, React, PostgreSQL)
         - Sécuriser les données et l'infrastructure (pare-feu, VPN, sauvegarde, mises à jour)
-- Chef de projet pour Ibonia de 2020 à 2021
+- Chef de projet pour Ibonia de 2020 à 2023
     - Développement, déploiement et maintenance d'un système host-to-host de validation des virements bancaires entre Airtel et Bank of Africa
     - Évolution des paramétrages d'une application de génération de code (Codesmith) pour les développeurs (PHP, XML)
     - Lancement d'une plateforme d'optimisation des réservations de tables de restaurant (PHP, React, Neo4j + MySQL)
@@ -78,7 +78,7 @@
     - Arawak (usine textile) : Coach pour l'équipe IT (configuration de Jira, reporting)
     - ATS (externalisation des processus métiers) : Chef de projet sur un outil de gestion de la performance pour environ 1000 collaborateurs (React, Symfony, Jenkins CI/CD)
     - DevFest Madagascar : Orateur lors des sessions DevFest de 2019 à 2022 organisées par le Google Developers Group à Madagascar
-- Responsable académique de l'ESTI (École supérieure d'informatique) de novembre 2016 à février 2019
+- Directeur des études de l'ESTI (École supérieure d'informatique) de novembre 2016 à février 2019
     - Gérer des enseignants en technologies de l'information et en informatique de niveau doctorat (validation des programmes)
     - Diriger l'enseignement pour atteindre le niveau requis par l'industrie informatique
     - Gérer les relations avec les entreprises

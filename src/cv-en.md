@@ -49,7 +49,7 @@
     - Administer and optimize the IT infrastructure on Azure
     - Optimize the CI/CD pipelines for the development teams (Azure DevOps)
     - Optimize the MongoDb database performance and cost (sharding, indexes, and queries) on Atlas MongoDB 
-- Information Technology Architect at Intelios from March 2020 to October 2024
+- Information Chief Technical Officer at Intelios from March 2020 to October 2024
     - Drive coding standards
         - Establish coding standards and the corresponding CI/CD tools and configuration (Jenkins)
         - Train newcomers to the established standards
@@ -63,7 +63,7 @@
         - Design and architect the APIs for integrating existing applications
         - Configure and run the call center performance dashboard (PHP, React, PostgreSQL)
         - Secure the data and the infrastructure (firewall, VPN, backup, updates)
-- Project Manager for Ibonia from 2020 to 2021
+- Project Manager for Ibonia from 2020 to 2023
     - Develop, deploy, and maintain a host-to-host system for validating bank transfers between Airtel and Bank of Africa
     - Evolve the settings of a code generation application (Codesmith) for developers (PHP, XML)
     - Launch a platform for optimizing restaurant bookings (PHP, React, Neo4j + MySQL)

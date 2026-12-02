@@ -65,16 +65,6 @@ export function getCoverLetterConversation(
   }
 }
 
-// Multi-step CV prompting process:
-// 1. user: ask for help generating a tailored CV (hardcoded)
-// 2. assistant: ask for the source professional history (hardcoded)
-// 3. user: provide the source professional history (from the markdown CV file)
-// 4. assistant: ask for the job description (hardcoded)
-// 5. user: provide the job description (from the web form input)
-// 6. (optional) assistant: ask for special instructions (hardcoded)
-// 7. (optional) user: provide the special instructions (from the web form input)
-// 8. assistant: ask what to do next (hardcoded)
-// 9. user: ask for the tailored CV based on the position and job description
 export function getCVConversation(
   language: string,
   cv: string,

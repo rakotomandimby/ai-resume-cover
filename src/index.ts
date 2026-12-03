@@ -6,7 +6,7 @@ import csrf from 'csurf';
 import { getOpenAICoverLetterResult, getOpenAICVResult, OPENAI_MODEL } from './ask-openai';
 import { getGoogleAICoverLetterResult, getGoogleAICVResult, GOOGLEAI_MODEL } from './ask-googleai';
 import { getAnthropicCoverLetterResult, getAnthropicCVResult, ANTHROPIC_MODEL } from './ask-anthropic';
-import { getAuthToken } from './utils';
+import { getAuthToken, getGoogleCloudProject } from './utils';
 
 type GenerationStatus = 'idle' | 'success' | 'error';
 
@@ -89,6 +89,13 @@ if (!process.env.OPENAI_API_KEY) {
 }
 if (!process.env.ANTHROPIC_API_KEY) {
   envErrors.push('ANTHROPIC_API_KEY is not set. Anthropic features may not work.');
+}
+
+const configuredGoogleProject = getGoogleCloudProject();
+if (!configuredGoogleProject) {
+  envErrors.push(
+    'Google Cloud project ID could not be resolved (checked GOOGLE_CLOUD_PROJECT, ADC credentials, and gcloud config). GoogleAI features will not work.'
+  );
 }
 
 const configuredAuthToken = getAuthToken();
@@ -334,7 +341,7 @@ app.listen(port, () => {
   console.log(`Server started on http://localhost:${port}`);
   console.log('Configured Models:');
   console.log(`- OpenAI: ${OPENAI_MODEL}`);
-  console.log(`- GoogleAI: ${GOOGLEAI_MODEL}`);
+  console.log(`- GoogleAI: ${GOOGLEAI_MODEL} (project: ${configuredGoogleProject || 'not configured'})`);
   console.log(`- Anthropic: ${ANTHROPIC_MODEL}`);
   if (envErrors.length > 0) {
     console.warn('--- Configuration Issues Detected ---');

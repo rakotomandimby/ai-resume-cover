@@ -1,0 +1,13 @@
+<div class="mb-3" id="predefinedNotesGroup">
+  <div class="form-label fw-semibold">Predefined notes</div>
+  <% predefinedNotes.forEach(function(note, index) { %>
+    <div class="form-check mb-2">
+      <input type="checkbox" class="form-check-input" id="predefinedNote<%= index %>" name="predefinedNotes" value="<%= note.title %>">
+      <label class="form-check-label" for="predefinedNote<%= index %>"><%= note.title %></label>
+      <div class="form-text"><span class="fi fi-gb me-1"></span><%= note.english %></div>
+      <div class="form-text"><span class="fi fi-fr me-1"></span><%= note.french %></div>
+    </div>
+  <% }); %>
+  <div class="form-text">The text matching the selected language is sent to the providers for both the cover letter and the CV, followed by any custom guidance below.</div>
+</div>
+

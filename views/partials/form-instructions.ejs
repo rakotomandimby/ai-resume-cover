@@ -1,8 +1,9 @@
 <fieldset class="mb-3 border rounded p-3">
   <legend class="float-none w-auto fs-6 fw-semibold px-2">Special Instructions</legend>
+  <%- include('form-predefined-notes') %>
   <div class="mb-3 form-check">
     <input type="checkbox" class="form-check-input" id="enableSpecialInstructions" name="enableSpecialInstructions" value="true" checked>
-    <label class="form-check-label" for="enableSpecialInstructions">Add custom guidance (applied to both the cover letter and the CV by default)</label>
+    <label class="form-check-label" for="enableSpecialInstructions">Add custom guidance (appended after any predefined notes; applied to both the cover letter and the CV by default)</label>
   </div>
   <div class="mb-3">
     <label for="specialInstructions" class="form-label" id="specialInstructionsLabel">Special instructions (cover letter and CV)</label>

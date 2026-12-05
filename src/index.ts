@@ -7,6 +7,7 @@ import { getOpenAICoverLetterResult, getOpenAICVResult, OPENAI_MODEL } from './a
 import { getGoogleAICoverLetterResult, getGoogleAICVResult, GOOGLEAI_MODEL } from './ask-googleai';
 import { getAnthropicCoverLetterResult, getAnthropicCVResult, ANTHROPIC_MODEL } from './ask-anthropic';
 import { getAuthToken, getGoogleCloudProject } from './utils';
+import { PREDEFINED_SPECIAL_NOTES, buildSpecialNotes, normalizeSelectedNoteTitles } from './special-notes';
 
 type GenerationStatus = 'idle' | 'success' | 'error';
 
@@ -81,6 +82,9 @@ const mapSettledResult = (
 const app = express();
 const port = process.env.PORT || 3000;
 
+// Make the predefined special notes available to every rendered template.
+app.locals.predefinedNotes = PREDEFINED_SPECIAL_NOTES;
+
 // --- Environment Variable Checks ---
 const envErrors: string[] = [];
 
@@ -132,12 +136,7 @@ app.post('/', csrfProtection, async (req: Request, res: Response) => {
   const specialInstructions = req.body.specialInstructions || '';
   const useSeparateCVInstructions = req.body.useSeparateCVInstructions === 'true';
   const cvSpecialInstructions = req.body.cvSpecialInstructions || '';
-
-  // By default, the cover letter special instructions are shared with the CV.
-  // When the user opts in to separate CV instructions, use the dedicated CV field instead.
-  const enableCVSpecialInstructions = enableSpecialInstructions;
-  const effectiveCVSpecialInstructions =
-    enableSpecialInstructions && useSeparateCVInstructions ? cvSpecialInstructions : specialInstructions;
+  const selectedPredefinedNotes = normalizeSelectedNoteTitles(req.body.predefinedNotes);
 
   const validCombinations = ['openai-googleai', 'openai-anthropic', 'googleai-anthropic'];
   const selectedCombination = validCombinations.includes(providersCombination) ? providersCombination : 'openai-googleai';
@@ -185,6 +184,29 @@ app.post('/', csrfProtection, async (req: Request, res: Response) => {
     });
   }
 
+  // Build the combined special notes: selected predefined notes (in form order,
+  // in the selected language) followed by the custom note, if any.
+  //
+  // - Cover letter: custom note = shared special instructions.
+  // - CV: custom note = shared special instructions by default, or the dedicated
+  //   CV instructions when the user opts in to separate CV instructions.
+  // Custom text is only used when custom guidance is enabled; predefined notes
+  // do not depend on that toggle.
+  const customCoverLetterNote = enableSpecialInstructions ? specialInstructions : '';
+  const customCVNote = enableSpecialInstructions
+    ? useSeparateCVInstructions
+      ? cvSpecialInstructions
+      : specialInstructions
+    : '';
+
+  const coverLetterSpecialNotes = buildSpecialNotes(selectedPredefinedNotes, language, customCoverLetterNote);
+  const cvSpecialNotes = buildSpecialNotes(selectedPredefinedNotes, language, customCVNote);
+
+  // The prompt builders only include special instructions when the flag is true
+  // and the text is non-empty, so the flag simply reflects whether there is text.
+  const enableCoverLetterSpecialNotes = coverLetterSpecialNotes.trim() !== '';
+  const enableCVSpecialNotes = cvSpecialNotes.trim() !== '';
+
   const dryRun = false;
 
   const runGoogleAI = selectedCombination === 'openai-googleai' || selectedCombination === 'googleai-anthropic';
@@ -196,8 +218,8 @@ app.post('/', csrfProtection, async (req: Request, res: Response) => {
         job,
         position,
         language,
-        enableCVSpecialInstructions,
-        effectiveCVSpecialInstructions,
+        enableCVSpecialNotes,
+        cvSpecialNotes,
         dryRun
       )
     : Promise.resolve('Not selected');
@@ -207,8 +229,8 @@ app.post('/', csrfProtection, async (req: Request, res: Response) => {
         job,
         position,
         language,
-        enableCVSpecialInstructions,
-        effectiveCVSpecialInstructions,
+        enableCVSpecialNotes,
+        cvSpecialNotes,
         dryRun
       )
     : Promise.resolve('Not selected');
@@ -218,8 +240,8 @@ app.post('/', csrfProtection, async (req: Request, res: Response) => {
         job,
         position,
         language,
-        enableCVSpecialInstructions,
-        effectiveCVSpecialInstructions,
+        enableCVSpecialNotes,
+        cvSpecialNotes,
         dryRun
       )
     : Promise.resolve('Not selected');
@@ -232,8 +254,8 @@ app.post('/', csrfProtection, async (req: Request, res: Response) => {
         language,
         words,
         searchCompanyInfo,
-        enableSpecialInstructions,
-        specialInstructions,
+        enableCoverLetterSpecialNotes,
+        coverLetterSpecialNotes,
         dryRun
       )
     : Promise.resolve('Not selected');
@@ -246,8 +268,8 @@ app.post('/', csrfProtection, async (req: Request, res: Response) => {
         language,
         words,
         searchCompanyInfo,
-        enableSpecialInstructions,
-        specialInstructions,
+        enableCoverLetterSpecialNotes,
+        coverLetterSpecialNotes,
         dryRun
       )
     : Promise.resolve('Not selected');
@@ -260,8 +282,8 @@ app.post('/', csrfProtection, async (req: Request, res: Response) => {
         language,
         words,
         searchCompanyInfo,
-        enableSpecialInstructions,
-        specialInstructions,
+        enableCoverLetterSpecialNotes,
+        coverLetterSpecialNotes,
         dryRun
       )
     : Promise.resolve('Not selected');

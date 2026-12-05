@@ -1,4 +1,4 @@
-<fieldset class="mb-3 border rounded p-3">
+<fieldset class="mb-3 border rounded p-3" data-validate-field="language">
   <legend class="float-none w-auto fs-6 fw-semibold px-2">Language</legend>
   <div class="form-check form-check-inline">
     <input class="form-check-input" type="radio" id="languageen" name="language" value="English" checked>
@@ -12,4 +12,5 @@
       <span class="fi fi-fr me-2"></span>French
     </label>
   </div>
+  <div class="invalid-feedback" id="languageFeedback" data-feedback-for="language" role="alert"></div>
 </fieldset>

@@ -16,8 +16,35 @@ A Node.js / TypeScript web application that generates a tailored CV and a cover 
   - Optional company-specific context for the cover letter.
   - Predefined special notes selectable with checkboxes, optionally chosen separately for the cover letter and the CV (see below).
   - Optional special instructions shared between the cover letter and CV, or separate instructions for the CV.
+- **Client-side form validation**: required fields are checked in the browser before anything is sent, and a full-screen modal lists everything that is missing (see below).
 - **Fault isolation**: selected providers run concurrently via `Promise.allSettled()`, so a failure from one provider or document type does not block the other results.
 - **Request protection**: cookie-backed CSRF protection (`csurf`) and a static shared `AUTH_TOKEN`.
+
+## Form Validation
+
+Required fields are validated in the browser first, so the user does not have to wait for a server response or fill the form again when something is missing.
+
+### Required fields
+
+| Field | Rule |
+| --- | --- |
+| Token | Required (whitespace-only counts as empty). |
+| Company name | Required only when "Attempt to use specific information about the company" is checked. When the box is unchecked, the field is disabled and is not validated. |
+| Position | Required (whitespace-only counts as empty). |
+| Job description | Required (whitespace-only counts as empty). |
+| Language | Must be `English` or `French`. |
+| Number of words | Must be `100`, `200` or `300`. |
+
+### Behavior
+
+- The **Generate** button is never disabled. Clicking it runs the validation first:
+  - If everything is valid, the form is submitted normally.
+  - If a required field is missing or invalid, **no request is sent**. A full-screen modal opens and lists **all** the missing or invalid fields, one per line. The same fields are also highlighted in the form with an inline message.
+- The modal can be closed with the **Close** button, the **OK** button, the close icon, or the `Escape` key. Closing it returns the user to the form (the entered values are untouched) with the focus on the first field to fix. The user can then submit again as many times as needed, without any page reload.
+- Fields are also checked while the user fills the form: text fields are checked when they lose focus (and re-checked while typing once they are flagged), and radio groups are checked when the selection changes.
+- Toggling the company checkbox clears any previous company error, because the requirement changes.
+- The field rules are defined once in `src/validation.ts`. The server uses them directly, and they are serialized into the page (`validation-config` JSON element) for the browser script in `views/partials/scripts.ejs`. To change a rule, edit `FIELD_DESCRIPTORS` in `src/validation.ts`.
+- **Server-side validation is kept as a backup**, for clients that bypass the browser script or when the Bootstrap script cannot be loaded. If invalid input reaches the server, the page is rendered with an error listing the missing or invalid fields, and no provider is called. The browser-side modal never triggers a server round-trip.
 
 ## Predefined Special Notes
 
@@ -105,10 +132,11 @@ rm -rfv dist \
 
 The application listens on `http://localhost:3000` by default (or the configured `PORT`).
 
-Open the page in a browser with cookies enabled (required for CSRF validation), fill in the job details, optionally tick predefined notes (and, if needed, enable separate instructions for the CV to pick a different set of notes for it), select a provider pair, enter your `AUTH_TOKEN`, and submit the form.
+Open the page in a browser with cookies enabled (required for CSRF validation), fill in the job details, optionally tick predefined notes (and, if needed, enable separate instructions for the CV to pick a different set of notes for it), select a provider pair, enter your `AUTH_TOKEN`, and submit the form. If a required field is missing, a modal lists what needs to be completed (see [Form Validation](#form-validation)).
 
 ## Security Notes
 
 - `AUTH_TOKEN` is a single shared secret intended to block casual unauthorized access, not full user authentication.
+- Client-side validation is a convenience only. All required fields are validated again on the server, and the `AUTH_TOKEN` is only ever checked on the server.
 - Successful CV outputs are rendered as unescaped HTML fragments without server-side HTML sanitization. Only use this application with trusted prompts and environments.
 

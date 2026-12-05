@@ -1,10 +1,157 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
+<%# Validation rules shared with the server (see src/validation.ts). The JSON is escaped server-side. %>
+<script type="application/json" id="validation-config"><%- validationConfigJson %></script>
 <script>
   document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('generationForm');
     const searchCompanyCheckbox = document.getElementById('searchCompany');
     const companyInput = document.getElementById('company');
     const companyLabel = document.querySelector('label[for="company"]');
 
+    // ------------------------------------------------------------------
+    // Form validation (client side)
+    // ------------------------------------------------------------------
+    const validationConfig = JSON.parse(document.getElementById('validation-config').textContent);
+    const fieldDescriptors = validationConfig.fields;
+
+    const validationModalElement = document.getElementById('validationModal');
+    const validationModalList = document.getElementById('validationModalList');
+    const validationModal = (validationModalElement && typeof bootstrap !== 'undefined')
+      ? bootstrap.Modal.getOrCreateInstance(validationModalElement)
+      : null;
+
+    // Conditions that can make a field required (mirrors `requiredWhen` in src/validation.ts).
+    const requiredConditions = {
+      searchCompany: function() {
+        return searchCompanyCheckbox.checked;
+      }
+    };
+
+    // Key of the first invalid field, focused once the modal is closed.
+    let pendingFocusKey = null;
+
+    function getDescriptor(key) {
+      return fieldDescriptors.find(function(descriptor) {
+        return descriptor.key === key;
+      });
+    }
+
+    function getFieldElement(key) {
+      return document.querySelector('[data-validate-field="' + key + '"]');
+    }
+
+    function getFeedbackElement(key) {
+      return document.querySelector('[data-feedback-for="' + key + '"]');
+    }
+
+    function isGroupElement(element) {
+      return element.tagName === 'FIELDSET';
+    }
+
+    function readFieldValue(element) {
+      if (!element) {
+        return '';
+      }
+      if (isGroupElement(element)) {
+        const checked = element.querySelector('input[type="radio"]:checked');
+        return checked ? checked.value : '';
+      }
+      return element.value;
+    }
+
+    function isFieldRequired(descriptor) {
+      if (!descriptor.requiredWhen) {
+        return true;
+      }
+      const condition = requiredConditions[descriptor.requiredWhen];
+      return condition ? condition() : true;
+    }
+
+    // Returns an issue object, or null when the field is valid (or not required).
+    function validateField(descriptor) {
+      if (!isFieldRequired(descriptor)) {
+        return null;
+      }
+
+      const rawValue = String(readFieldValue(getFieldElement(descriptor.key)));
+      const isEmpty = descriptor.type === 'text' ? rawValue.trim() === '' : rawValue === '';
+
+      if (isEmpty) {
+        return { key: descriptor.key, label: descriptor.label, message: descriptor.label + ' is required.' };
+      }
+      if (descriptor.allowedValues && descriptor.allowedValues.indexOf(rawValue) === -1) {
+        return { key: descriptor.key, label: descriptor.label, message: descriptor.label + ' has an invalid value.' };
+      }
+      return null;
+    }
+
+    function setFieldState(key, issue) {
+      const element = getFieldElement(key);
+      if (!element) {
+        return;
+      }
+      const feedback = getFeedbackElement(key);
+
+      if (isGroupElement(element)) {
+        element.classList.toggle('radio-group-invalid', Boolean(issue));
+      } else {
+        element.classList.toggle('is-invalid', Boolean(issue));
+        element.setAttribute('aria-invalid', issue ? 'true' : 'false');
+      }
+      if (feedback) {
+        feedback.textContent = issue ? issue.message : '';
+      }
+    }
+
+    function clearFieldState(key) {
+      setFieldState(key, null);
+    }
+
+    function refreshField(descriptor) {
+      setFieldState(descriptor.key, validateField(descriptor));
+    }
+
+    // Validates every field, updates the inline feedback, and returns the list of issues (in form order).
+    function validateAll() {
+      const issues = [];
+      fieldDescriptors.forEach(function(descriptor) {
+        const issue = validateField(descriptor);
+        setFieldState(descriptor.key, issue);
+        if (issue) {
+          issues.push(issue);
+        }
+      });
+      return issues;
+    }
+
+    function focusField(key) {
+      const element = getFieldElement(key);
+      if (!element) {
+        return;
+      }
+      const target = isGroupElement(element)
+        ? (element.querySelector('input[type="radio"]:checked') || element.querySelector('input[type="radio"]'))
+        : element;
+      if (target && typeof target.focus === 'function') {
+        target.focus();
+      }
+    }
+
+    function showValidationModal(issues) {
+      validationModalList.textContent = '';
+      issues.forEach(function(issue) {
+        const item = document.createElement('li');
+        item.className = 'list-group-item list-group-item-danger';
+        item.textContent = issue.message;
+        validationModalList.appendChild(item);
+      });
+      pendingFocusKey = issues[0].key;
+      validationModal.show();
+    }
+
+    // ------------------------------------------------------------------
+    // Company input
+    // ------------------------------------------------------------------
     function updateCompanyInputState() {
       if (searchCompanyCheckbox.checked) {
         companyInput.disabled = false;
@@ -19,11 +166,16 @@
         companyLabel.textContent = "Company name (will not be used)";
         companyInput.value = 'Unknown';
       }
+      // The requirement changed: drop any previous error message; it is re-evaluated on blur or submit.
+      clearFieldState('company');
     }
 
     searchCompanyCheckbox.addEventListener('change', updateCompanyInputState);
     updateCompanyInputState();
 
+    // ------------------------------------------------------------------
+    // Special instructions
+    // ------------------------------------------------------------------
     const enableSpecialInstructionsCheckbox = document.getElementById('enableSpecialInstructions');
     const specialInstructionsTextarea = document.getElementById('specialInstructions');
     const specialInstructionsLabel = document.getElementById('specialInstructionsLabel');
@@ -75,6 +227,60 @@
     enableSpecialInstructionsCheckbox.addEventListener('change', updateSpecialInstructionsState);
     useSeparateCVInstructionsCheckbox.addEventListener('change', updateSpecialInstructionsState);
     updateSpecialInstructionsState();
+
+    // ------------------------------------------------------------------
+    // Validation wiring
+    // ------------------------------------------------------------------
+
+    // Real-time feedback:
+    // - text fields are checked when they lose focus, and re-checked while typing once they are flagged invalid;
+    // - radio groups are checked whenever the selection changes.
+    fieldDescriptors.forEach(function(descriptor) {
+      const element = getFieldElement(descriptor.key);
+      if (!element) {
+        return;
+      }
+      if (isGroupElement(element)) {
+        element.addEventListener('change', function() {
+          refreshField(descriptor);
+        });
+      } else {
+        element.addEventListener('blur', function() {
+          refreshField(descriptor);
+        });
+        element.addEventListener('input', function() {
+          if (element.classList.contains('is-invalid')) {
+            refreshField(descriptor);
+          }
+        });
+      }
+    });
+
+    // Final check on submit. The button is never disabled: when something is missing,
+    // the request is blocked and the modal lists every missing/invalid field.
+    // If the modal cannot be displayed (Bootstrap failed to load), the form is submitted
+    // as usual and the server-side validation acts as the safety net.
+    form.addEventListener('submit', function(event) {
+      const issues = validateAll();
+      if (issues.length === 0) {
+        return;
+      }
+      if (!validationModal) {
+        return;
+      }
+      event.preventDefault();
+      showValidationModal(issues);
+    });
+
+    // Once the modal is closed (Close, OK, X, Escape), put the user back on the first field to fix.
+    if (validationModalElement) {
+      validationModalElement.addEventListener('hidden.bs.modal', function() {
+        if (pendingFocusKey) {
+          focusField(pendingFocusKey);
+          pendingFocusKey = null;
+        }
+      });
+    }
   });
 </script>
 

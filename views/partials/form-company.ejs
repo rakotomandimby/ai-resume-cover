@@ -6,6 +6,8 @@
   </div>
   <div class="mb-0">
     <label for="company" class="form-label">Company name</label>
-    <input type="text" class="form-control" id="company" placeholder="Enter company name" name="company">
+    <%# The company name is only required (and only validated) while the checkbox above is checked. %>
+    <input type="text" class="form-control" id="company" placeholder="Enter company name" name="company" data-validate-field="company" aria-describedby="companyFeedback">
+    <div class="invalid-feedback" id="companyFeedback" data-feedback-for="company"></div>
   </div>
 </fieldset>

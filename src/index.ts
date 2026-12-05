@@ -8,6 +8,7 @@ import { getGoogleAICoverLetterResult, getGoogleAICVResult, GOOGLEAI_MODEL } fro
 import { getAnthropicCoverLetterResult, getAnthropicCVResult, ANTHROPIC_MODEL } from './ask-anthropic';
 import { getAuthToken, getGoogleCloudProject } from './utils';
 import { PREDEFINED_SPECIAL_NOTES, buildSpecialNotes, normalizeSelectedNoteTitles } from './special-notes';
+import { getClientValidationConfigJson, getRequiredFieldSummary, validateForm } from './validation';
 
 type GenerationStatus = 'idle' | 'success' | 'error';
 
@@ -85,6 +86,12 @@ const port = process.env.PORT || 3000;
 // Make the predefined special notes available to every rendered template.
 app.locals.predefinedNotes = PREDEFINED_SPECIAL_NOTES;
 
+// Make the form validation configuration available to every rendered template:
+// - `validationConfigJson`: field descriptors and allowed values, consumed by the client-side script;
+// - `requiredFieldSummary`: human-readable list of the required fields, shown in the validation modal.
+app.locals.validationConfigJson = getClientValidationConfigJson();
+app.locals.requiredFieldSummary = getRequiredFieldSummary();
+
 // --- Environment Variable Checks ---
 const envErrors: string[] = [];
 
@@ -158,23 +165,30 @@ app.post('/', csrfProtection, async (req: Request, res: Response) => {
     isInitialLoad: false,
   };
 
-  if (!job || !language || !position || !words || submittedToken === undefined) {
+  // Server-side validation. This is only a backup: the browser validates the same
+  // rules (see src/validation.ts and views/partials/scripts.ejs) before submitting,
+  // so in normal use this branch is never reached.
+  const validationIssues = validateForm({
+    token: submittedToken,
+    company: companyFromRequest,
+    position,
+    job,
+    language,
+    words,
+    searchCompany: req.body.searchCompany,
+  });
+
+  if (validationIssues.length > 0) {
     return res.render('index', {
       ...baseRenderOptionsForPost,
-      formError: 'Missing required fields: job, language, position, words, or token.',
-      results: createUniformResults('error', 'Missing required fields.'),
+      formError: `Missing or invalid required fields: ${validationIssues.map((issue) => issue.label).join(', ')}.`,
+      results: createUniformResults('error', 'Missing or invalid required fields.'),
     });
   }
 
-  if (searchCompanyInfo && !companyFromRequest) {
-    return res.render('index', {
-      ...baseRenderOptionsForPost,
-      formError: "Company name is required when 'Attempt to use specific information' is checked.",
-      results: createUniformResults('error', 'Company name required.'),
-    });
-  }
-
-  const companyForProcessing = searchCompanyInfo ? companyFromRequest! : 'Unknown';
+  // At this point, validation guarantees that `companyFromRequest` is a non-empty
+  // string whenever company-specific context is enabled.
+  const companyForProcessing = searchCompanyInfo ? String(companyFromRequest).trim() : 'Unknown';
 
   if (!configuredAuthToken) {
     return res.render('index', {

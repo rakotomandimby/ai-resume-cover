@@ -6,4 +6,17 @@
   .result-preformatted {
     white-space: pre-wrap;
   }
+
+  /*
+   * Invalid radio group (language, number of words).
+   * Bootstrap only shows ".invalid-feedback" next to an ".is-invalid" control,
+   * so the group needs its own class to highlight the fieldset and reveal its message.
+   */
+  .radio-group-invalid {
+    border-color: var(--bs-form-invalid-border-color) !important;
+  }
+
+  .radio-group-invalid .invalid-feedback {
+    display: block;
+  }
 </style>

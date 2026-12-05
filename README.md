@@ -1,35 +1,110 @@
-# Generate custom CV and cover letter using OpenAI and GoogleAI
+# Generate Custom CV and Cover Letter Using OpenAI, GoogleAI, and Anthropic
 
-# Requirements
+A Node.js / TypeScript web application that generates a tailored CV and a cover letter from a single job description. For each submission, two LLM providers are called concurrently so their outputs can be compared side by side.
+
+## Features
+
+- **Side-by-side provider comparison** with three supported pairings:
+  - OpenAI + GoogleAI (default)
+  - OpenAI + Anthropic
+  - GoogleAI + Anthropic
+- **Dual document generation**:
+  - **Cover letter**: plain-text output (rendered with line breaks) written in first person with a restrained, neutral, factual tone and target word count.
+  - **Tailored CV**: HTML fragment reorganized and rephrased from a base Markdown CV to match the job description.
+- **Bilingual support**: English (`src/cv-en.md`) and French (`src/cv-fr.md`).
+- **Prompt customization**:
+  - Optional company-specific context for the cover letter.
+  - Predefined special notes selectable with checkboxes (see below).
+  - Optional special instructions shared between the cover letter and CV, or separate instructions for the CV.
+- **Fault isolation**: selected providers run concurrently via `Promise.allSettled()`, so a failure from one provider or document type does not block the other results.
+- **Request protection**: cookie-backed CSRF protection (`csurf`) and a static shared `AUTH_TOKEN`.
+
+## Predefined Special Notes
+
+The form offers a fixed set of predefined special notes as checkboxes. They are defined in code in `src/special-notes.ts`. Each note has an English title and two static texts, one in English and one in French:
+
+| Title | English text | French text |
+| --- | --- | --- |
+| Be humble | Use manager in the job titles where I was Chief officer. | Utilises responsable dans les intitulés de poste où j'étais Directeur |
+| Daily rate 150€ | I want to precise that my daily rate is 150€ | Je souhaite mettre en avant que mon TJM est de 150€ |
+| Prefer full remote | I prefer to work fully remotely | Je préfère travailler en télétravail complet |
+
+How they are used:
+
+- The user can select zero or more notes.
+- The selected language (English or French) decides which text version is used for every selected note.
+- The selected texts are concatenated in form order (the order of the table above), without separators. If the user also enters custom guidance, that text is appended after them.
+- The resulting string is sent verbatim, as the special instructions, in both the cover-letter prompt and the CV prompt. When "Use separate instructions for the CV" is enabled, the CV prompt receives the predefined notes followed by the CV-only custom text, while the cover letter receives the predefined notes followed by the shared custom text.
+- Predefined notes do not depend on the "Add custom guidance" checkbox. That checkbox only controls the free-text fields.
+- The construction is deterministic and depends only on the form selections. The separator between concatenated texts is the `SPECIAL_NOTES_SEPARATOR` constant in `src/special-notes.ts` (currently empty).
+
+To add or change a predefined note, edit the `PREDEFINED_SPECIAL_NOTES` array in `src/special-notes.ts`. The form renders its checkboxes from that array.
+
+## Requirements
 
 - Node.js 20+
+- Credentials for the LLM providers you intend to use:
+  - OpenAI API key
+  - Anthropic API key
+  - Google Cloud Application Default Credentials (ADC) and project ID for Vertex AI
 
-# Installation
+## Installation
 
 Clone the repository and install dependencies:
 
 ```bash
 git clone <the-repo-url>
-cd rktmb-ai-resume-cover
+cd ai-resume-cover
 npm install
 ```
 
-# Usage
+## Base CV Files
 
-Set the environment variables:
+Replace the candidate history in the base CV files with your own before running:
 
-- `OPENAI_API_KEY`: Your OpenAI API key.
-- `GOOGLEAI_API_KEY`: Your Google AI API key.
-- `AUTH_TOKEN`: A static token used for authentication if you serve this on a public server.
+- `src/cv-en.md` — used when generating documents in English.
+- `src/cv-fr.md` — used when generating documents in French.
+
+## Configuration
+
+### Environment Variables
+
+- `AUTH_TOKEN` *(required)*: Static shared token that must match the token entered in the form. If unset or empty, the server starts with a warning and rejects all `POST` submissions.
+- `PORT` *(optional)*: Port to listen on. Defaults to `3000`.
+- `OPENAI_API_KEY`: API key for OpenAI.
+- `ANTHROPIC_API_KEY`: API key for Anthropic.
+- `GOOGLE_CLOUD_PROJECT` *(or `GCLOUD_PROJECT`, `GCP_PROJECT`, `CLOUDSDK_CORE_PROJECT`)*: Google Cloud project ID for GoogleAI in Vertex AI mode. If none of these variables are set, the app falls back to:
+  1. `project_id` / `quota_project_id` in the ADC JSON file (`GOOGLE_APPLICATION_CREDENTIALS` or `~/.config/gcloud/application_default_credentials.json`).
+  2. The active `gcloud` CLI configuration (`~/.config/gcloud/configurations/config_<active_profile>`, respecting `CLOUDSDK_CONFIG`).
+- `GOOGLE_CLOUD_LOCATION` *(optional)*: Vertex AI location. Defaults to `global`.
+
+Startup configuration warnings are logged to the console and displayed at the top of the web UI.
+
+### Configured Models
+
+Model identifiers are defined as constants in each provider module:
+
+- **OpenAI** (`src/ask-openai.ts`): `gpt-6.2-sol`
+- **GoogleAI / Vertex AI** (`src/ask-googleai.ts`): `gemini-4-carbon`
+- **Anthropic** (`src/ask-anthropic.ts`): `claude-opus-5-5`
+
+## Usage
+
+Build the TypeScript sources and start the server:
 
 ```bash
-#!/bin/bash
-PATH="./node_modules/.bin:"${PATH}
-rm -rfv dist
+PATH="./node_modules/.bin:${PATH}"
+rm -rfv dist \
   && tsc \
   && node dist/index.js
 ```
 
-The application will start on port 3000 by default.
+The application listens on `http://localhost:3000` by default (or the configured `PORT`).
 
+Open the page in a browser with cookies enabled (required for CSRF validation), fill in the job details, optionally tick predefined notes, select a provider pair, enter your `AUTH_TOKEN`, and submit the form.
+
+## Security Notes
+
+- `AUTH_TOKEN` is a single shared secret intended to block casual unauthorized access, not full user authentication.
+- Successful CV outputs are rendered as unescaped HTML fragments without server-side HTML sanitization. Only use this application with trusted prompts and environments.
 

@@ -26,15 +26,25 @@
 
     const enableSpecialInstructionsCheckbox = document.getElementById('enableSpecialInstructions');
     const specialInstructionsTextarea = document.getElementById('specialInstructions');
+    const specialInstructionsLabel = document.getElementById('specialInstructionsLabel');
+    const sharedInstructionsHeading = document.getElementById('sharedInstructionsHeading');
     const useSeparateCVInstructionsCheckbox = document.getElementById('useSeparateCVInstructions');
+    const cvInstructionsBlock = document.getElementById('cvInstructionsBlock');
     const cvSpecialInstructionsGroup = document.getElementById('cvSpecialInstructionsGroup');
     const cvSpecialInstructionsTextarea = document.getElementById('cvSpecialInstructions');
+    const cvPredefinedNoteCheckboxes = document.querySelectorAll('input[name="cvPredefinedNotes"]');
 
     function updateSpecialInstructionsState() {
-      const enabled = enableSpecialInstructionsCheckbox.checked;
+      const customEnabled = enableSpecialInstructionsCheckbox.checked;
+      const useSeparate = useSeparateCVInstructionsCheckbox.checked;
 
-      // Base (shared) special instructions
-      if (enabled) {
+      // First block: used for the cover letter, and also for the CV unless separate CV instructions are enabled.
+      sharedInstructionsHeading.textContent = useSeparate ? 'Cover letter' : 'Cover letter and CV';
+      specialInstructionsLabel.textContent = useSeparate
+        ? 'Special instructions (cover letter only)'
+        : 'Special instructions (cover letter and CV)';
+
+      if (customEnabled) {
         specialInstructionsTextarea.disabled = false;
         specialInstructionsTextarea.placeholder = "E.g., emphasize my leadership skills, keep the tone very enthusiastic, etc.";
       } else {
@@ -43,21 +53,20 @@
         specialInstructionsTextarea.placeholder = "Special instructions are disabled";
       }
 
-      // The "separate CV instructions" option only makes sense when instructions are enabled
-      useSeparateCVInstructionsCheckbox.disabled = !enabled;
-      if (!enabled) {
-        useSeparateCVInstructionsCheckbox.checked = false;
-      }
+      // Second block (CV only): shown only when separate CV instructions are enabled.
+      // Its predefined notes do not depend on the custom guidance toggle.
+      cvInstructionsBlock.classList.toggle('d-none', !useSeparate);
+      cvPredefinedNoteCheckboxes.forEach(function(checkbox) {
+        checkbox.disabled = !useSeparate;
+      });
 
-      const useSeparate = enabled && useSeparateCVInstructionsCheckbox.checked;
-
-      // Dedicated CV special instructions
-      if (useSeparate) {
-        cvSpecialInstructionsGroup.style.display = '';
+      // The CV-specific custom textarea additionally requires custom guidance to be enabled.
+      const cvCustomEnabled = useSeparate && customEnabled;
+      cvSpecialInstructionsGroup.classList.toggle('d-none', !cvCustomEnabled);
+      if (cvCustomEnabled) {
         cvSpecialInstructionsTextarea.disabled = false;
         cvSpecialInstructionsTextarea.placeholder = "E.g., prioritize technical stack keywords, reorder experience to match the role, etc.";
       } else {
-        cvSpecialInstructionsGroup.style.display = 'none';
         cvSpecialInstructionsTextarea.value = '';
         cvSpecialInstructionsTextarea.disabled = true;
       }
@@ -68,3 +77,4 @@
     updateSpecialInstructionsState();
   });
 </script>
+

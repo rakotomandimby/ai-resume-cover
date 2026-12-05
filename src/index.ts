@@ -136,7 +136,15 @@ app.post('/', csrfProtection, async (req: Request, res: Response) => {
   const specialInstructions = req.body.specialInstructions || '';
   const useSeparateCVInstructions = req.body.useSeparateCVInstructions === 'true';
   const cvSpecialInstructions = req.body.cvSpecialInstructions || '';
-  const selectedPredefinedNotes = normalizeSelectedNoteTitles(req.body.predefinedNotes);
+
+  // Predefined notes follow the same logic as the custom special instructions:
+  // - `predefinedNotes` is the first checkbox set (cover letter, and CV too by default).
+  // - `cvPredefinedNotes` is the second checkbox set, only honored when the user
+  //   opted in to separate CV instructions.
+  const selectedCoverLetterPredefinedNotes = normalizeSelectedNoteTitles(req.body.predefinedNotes);
+  const selectedCVPredefinedNotes = useSeparateCVInstructions
+    ? normalizeSelectedNoteTitles(req.body.cvPredefinedNotes)
+    : selectedCoverLetterPredefinedNotes;
 
   const validCombinations = ['openai-googleai', 'openai-anthropic', 'googleai-anthropic'];
   const selectedCombination = validCombinations.includes(providersCombination) ? providersCombination : 'openai-googleai';
@@ -184,12 +192,14 @@ app.post('/', csrfProtection, async (req: Request, res: Response) => {
     });
   }
 
-  // Build the combined special notes: selected predefined notes (in form order,
-  // in the selected language) followed by the custom note, if any.
+  // Build the combined special notes for each document: selected predefined notes
+  // (in form order, in the selected language) followed by the custom note, if any.
   //
-  // - Cover letter: custom note = shared special instructions.
-  // - CV: custom note = shared special instructions by default, or the dedicated
-  //   CV instructions when the user opts in to separate CV instructions.
+  // - Cover letter: predefined notes = first checkbox set; custom note = shared
+  //   special instructions.
+  // - CV: by default it reuses the cover-letter predefined notes and the shared
+  //   special instructions. When the user opts in to separate CV instructions,
+  //   it uses the second checkbox set and the dedicated CV instructions instead.
   // Custom text is only used when custom guidance is enabled; predefined notes
   // do not depend on that toggle.
   const customCoverLetterNote = enableSpecialInstructions ? specialInstructions : '';
@@ -199,8 +209,8 @@ app.post('/', csrfProtection, async (req: Request, res: Response) => {
       : specialInstructions
     : '';
 
-  const coverLetterSpecialNotes = buildSpecialNotes(selectedPredefinedNotes, language, customCoverLetterNote);
-  const cvSpecialNotes = buildSpecialNotes(selectedPredefinedNotes, language, customCVNote);
+  const coverLetterSpecialNotes = buildSpecialNotes(selectedCoverLetterPredefinedNotes, language, customCoverLetterNote);
+  const cvSpecialNotes = buildSpecialNotes(selectedCVPredefinedNotes, language, customCVNote);
 
   // The prompt builders only include special instructions when the flag is true
   // and the text is non-empty, so the flag simply reflects whether there is text.

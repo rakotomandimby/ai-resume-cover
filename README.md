@@ -14,7 +14,7 @@ A Node.js / TypeScript web application that generates a tailored CV and a cover 
 - **Bilingual support**: English (`src/cv-en.md`) and French (`src/cv-fr.md`).
 - **Prompt customization**:
   - Optional company-specific context for the cover letter.
-  - Predefined special notes selectable with checkboxes (see below).
+  - Predefined special notes selectable with checkboxes, optionally chosen separately for the cover letter and the CV (see below).
   - Optional special instructions shared between the cover letter and CV, or separate instructions for the CV.
 - **Fault isolation**: selected providers run concurrently via `Promise.allSettled()`, so a failure from one provider or document type does not block the other results.
 - **Request protection**: cookie-backed CSRF protection (`csurf`) and a static shared `AUTH_TOKEN`.
@@ -34,11 +34,15 @@ How they are used:
 - The user can select zero or more notes.
 - The selected language (English or French) decides which text version is used for every selected note.
 - The selected texts are concatenated in form order (the order of the table above), without separators. If the user also enters custom guidance, that text is appended after them.
-- The resulting string is sent verbatim, as the special instructions, in both the cover-letter prompt and the CV prompt. When "Use separate instructions for the CV" is enabled, the CV prompt receives the predefined notes followed by the CV-only custom text, while the cover letter receives the predefined notes followed by the shared custom text.
-- Predefined notes do not depend on the "Add custom guidance" checkbox. That checkbox only controls the free-text fields.
+- Predefined notes follow the same logic as the special instructions:
+  - By default, a single set of checkboxes is displayed. The notes selected in it are used for both the cover letter and the CV.
+  - When "Use separate instructions for the CV" is checked, the checkboxes are duplicated. The first set ("Cover letter") applies to the cover letter only, and the second set ("CV") applies to the CV only. Each set is followed by its own custom guidance text.
+  - When "Use separate instructions for the CV" is unchecked, the second set is hidden and disabled, and any value submitted for it is ignored by the server.
+- The resulting string for each document is sent verbatim, as the special instructions, in the cover-letter prompt and in the CV prompt respectively. Without separate instructions, the CV receives the same predefined notes and shared custom text as the cover letter. With separate instructions, the CV receives its own predefined notes followed by the CV-only custom text, while the cover letter receives its own predefined notes followed by the shared custom text.
+- Predefined notes do not depend on the "Add custom guidance" checkbox. That checkbox only controls the free-text fields. Likewise, "Use separate instructions for the CV" is always available and controls whether the second set of predefined notes is used. The CV-only free-text field appears only when both options are enabled.
 - The construction is deterministic and depends only on the form selections. The separator between concatenated texts is the `SPECIAL_NOTES_SEPARATOR` constant in `src/special-notes.ts` (currently empty).
 
-To add or change a predefined note, edit the `PREDEFINED_SPECIAL_NOTES` array in `src/special-notes.ts`. The form renders its checkboxes from that array.
+To add or change a predefined note, edit the `PREDEFINED_SPECIAL_NOTES` array in `src/special-notes.ts`. The form renders both sets of checkboxes from that array.
 
 ## Requirements
 
@@ -101,7 +105,7 @@ rm -rfv dist \
 
 The application listens on `http://localhost:3000` by default (or the configured `PORT`).
 
-Open the page in a browser with cookies enabled (required for CSRF validation), fill in the job details, optionally tick predefined notes, select a provider pair, enter your `AUTH_TOKEN`, and submit the form.
+Open the page in a browser with cookies enabled (required for CSRF validation), fill in the job details, optionally tick predefined notes (and, if needed, enable separate instructions for the CV to pick a different set of notes for it), select a provider pair, enter your `AUTH_TOKEN`, and submit the form.
 
 ## Security Notes
 

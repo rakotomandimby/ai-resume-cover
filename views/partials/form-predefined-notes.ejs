@@ -1,13 +1,23 @@
-<div class="mb-3" id="predefinedNotesGroup">
+<%
+  /*
+   * Reusable predefined-notes checkbox group.
+   * Expected locals:
+   *  - groupId:   id of the wrapping element
+   *  - idPrefix:  prefix for the checkbox ids (suffixed with the note index)
+   *  - fieldName: name of the submitted form field
+   * `predefinedNotes` is provided globally through app.locals.
+   */
+%>
+<div class="mb-3" id="<%= groupId %>">
   <div class="form-label fw-semibold">Predefined notes</div>
   <% predefinedNotes.forEach(function(note, index) { %>
     <div class="form-check mb-2">
-      <input type="checkbox" class="form-check-input" id="predefinedNote<%= index %>" name="predefinedNotes" value="<%= note.title %>">
-      <label class="form-check-label" for="predefinedNote<%= index %>"><%= note.title %></label>
+      <input type="checkbox" class="form-check-input" id="<%= idPrefix %><%= index %>" name="<%= fieldName %>" value="<%= note.title %>">
+      <label class="form-check-label" for="<%= idPrefix %><%= index %>"><%= note.title %></label>
       <div class="form-text"><span class="fi fi-gb me-1"></span><%= note.english %></div>
       <div class="form-text"><span class="fi fi-fr me-1"></span><%= note.french %></div>
     </div>
   <% }); %>
-  <div class="form-text">The text matching the selected language is sent to the providers for both the cover letter and the CV, followed by any custom guidance below.</div>
+  <div class="form-text">The text matching the selected language is sent to the providers, followed by the custom guidance below, if any.</div>
 </div>
 

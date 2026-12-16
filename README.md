@@ -9,7 +9,7 @@ A Node.js / TypeScript web application that generates a tailored CV and a cover 
   - OpenAI + Anthropic
   - GoogleAI + Anthropic
 - **Dual document generation**:
-  - **Cover letter**: plain-text output (rendered with line breaks) written in first person with a restrained, neutral, factual tone and target word count.
+  - **Cover letter**: plain-text output (rendered with line breaks) written in first person with a restrained, neutral, factual tone and either a target word count (`100`, `200`, `300`) or model-chosen length (`Use the best length`).
   - **Tailored CV**: HTML fragment reorganized and rephrased from a base Markdown CV to match the job description.
 - **Bilingual support**: English (`src/cv-en.md`) and French (`src/cv-fr.md`).
 - **Prompt customization**:
@@ -33,7 +33,7 @@ Required fields are validated in the browser first, so the user does not have to
 | Position | Required (whitespace-only counts as empty). |
 | Job description | Required (whitespace-only counts as empty). |
 | Language | Must be `English` or `French`. |
-| Number of words | Must be `100`, `200` or `300`. |
+| Number of words | Must be `100`, `200`, `300` (default), or `unlimited` ("Use the best length"). |
 
 ### Behavior
 

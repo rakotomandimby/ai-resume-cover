@@ -8,7 +8,12 @@ import { getGoogleAICoverLetterResult, getGoogleAICVResult, GOOGLEAI_MODEL } fro
 import { getAnthropicCoverLetterResult, getAnthropicCVResult, ANTHROPIC_MODEL } from './ask-anthropic';
 import { getAuthToken, getGoogleCloudProject } from './utils';
 import { PREDEFINED_SPECIAL_NOTES, buildSpecialNotes, normalizeSelectedNoteTitles } from './special-notes';
-import { getClientValidationConfigJson, getRequiredFieldSummary, validateForm } from './validation';
+import {
+  WORD_COUNT_OPTIONS,
+  getClientValidationConfigJson,
+  getRequiredFieldSummary,
+  validateForm,
+} from './validation';
 
 type GenerationStatus = 'idle' | 'success' | 'error';
 
@@ -83,8 +88,9 @@ const mapSettledResult = (
 const app = express();
 const port = process.env.PORT || 3000;
 
-// Make the predefined special notes available to every rendered template.
+// Make the predefined special notes and word-count options available to every rendered template.
 app.locals.predefinedNotes = PREDEFINED_SPECIAL_NOTES;
+app.locals.wordCountOptions = WORD_COUNT_OPTIONS;
 
 // Make the form validation configuration available to every rendered template:
 // - `validationConfigJson`: field descriptors and allowed values, consumed by the client-side script;

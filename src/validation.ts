@@ -31,8 +31,24 @@ export interface FieldDescriptor {
   requiredWhenNote?: string;
 }
 
+export interface WordCountOption {
+  value: string;
+  label: string;
+  id: string;
+  isDefault?: boolean;
+}
+
+export const UNLIMITED_WORD_COUNT = 'unlimited';
+
+export const WORD_COUNT_OPTIONS: readonly WordCountOption[] = [
+  { value: '100', label: '100', id: 'words100' },
+  { value: '200', label: '200', id: 'words200' },
+  { value: '300', label: '300', id: 'words300', isDefault: true },
+  { value: UNLIMITED_WORD_COUNT, label: 'Use the best length', id: 'wordsUnlimited' },
+];
+
 export const ALLOWED_LANGUAGES: readonly string[] = ['English', 'French'];
-export const ALLOWED_WORD_COUNTS: readonly string[] = ['100', '200', '300'];
+export const ALLOWED_WORD_COUNTS: readonly string[] = WORD_COUNT_OPTIONS.map((option) => option.value);
 
 export const FIELD_DESCRIPTORS: readonly FieldDescriptor[] = [
   { key: 'token', label: 'Token', type: 'text' },

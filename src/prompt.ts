@@ -1,6 +1,43 @@
+import { UNLIMITED_WORD_COUNT } from './validation';
+
 export interface ConversationTurn {
   role: 'user' | 'assistant';
   content: string;
+}
+
+/**
+ * Builds the final user turn for the cover-letter conversation, either specifying
+ * a target word count or instructing the model to choose the best length.
+ */
+function buildCoverLetterFinalPrompt(
+  language: string,
+  position: string,
+  company: string,
+  words: string,
+  searchCompanyInfo: boolean
+): string {
+  const includeCompany = Boolean(searchCompanyInfo && company && company !== 'Unknown');
+  const isUnlimited = !words || words.trim() === '' || words === UNLIMITED_WORD_COUNT;
+
+  if (language === 'French') {
+    const target = includeCompany
+      ? `au poste de "${position}" au sein de l'entreprise "${company}"`
+      : `au poste de "${position}"`;
+
+    if (isUnlimited) {
+      return `S'il te plaît, rédiges une lettre de motivation en francais pour postuler ${target}. Il n'y a pas de limite de mots : choisis la longueur la plus adaptée au contenu.`;
+    }
+    return `S'il te plaît, rédiges une lettre de motivation de ${words} mots en francais pour postuler ${target}.`;
+  }
+
+  const target = includeCompany
+    ? `for the "${position}" position at the "${company}" company`
+    : `for the "${position}" position`;
+
+  if (isUnlimited) {
+    return `Please write a cover letter in english to apply ${target}. Do not restrict the word count; choose the best length for the content.`;
+  }
+  return `Please write a ${words} words cover letter in english to apply ${target}.`;
 }
 
 export function getCoverLetterConversation(
@@ -14,11 +51,9 @@ export function getCoverLetterConversation(
   enableSpecialInstructions?: boolean,
   specialInstructions?: string
 ): ConversationTurn[] {
-  if (language === 'French') {
-    const finalPrompt = (searchCompanyInfo && company && company !== 'Unknown')
-      ? `S'il te plaît, rédiges une lettre de motivation de ${words} mots en francais pour postuler au poste de "${position}" au sein de l'entreprise "${company}".`
-      : `S'il te plaît, rédiges une lettre de motivation de ${words} mots en francais pour postuler au poste de "${position}".`;
+  const finalPrompt = buildCoverLetterFinalPrompt(language, position, company, words, searchCompanyInfo);
 
+  if (language === 'French') {
     const turns: ConversationTurn[] = [
       { role: 'user', content: "Peux-tu m'aider à rédiger une lettre de motivation ?" },
       { role: 'assistant', content: "Bien sûr, veuillez fournir votre historique professionnel source." },
@@ -39,10 +74,6 @@ export function getCoverLetterConversation(
     );
     return turns;
   } else {
-    const finalPrompt = (searchCompanyInfo && company && company !== 'Unknown')
-      ? `Please write a ${words} words cover letter in english to apply for the "${position}" position at the "${company}" company.`
-      : `Please write a ${words} words cover letter in english to apply for the "${position}" position.`;
-
     const turns: ConversationTurn[] = [
       { role: 'user', content: "Can you help me write a cover letter?" },
       { role: 'assistant', content: "Sure, please provide your source professional history." },
